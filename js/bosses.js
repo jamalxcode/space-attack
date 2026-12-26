@@ -1,6 +1,6 @@
 // Big ships. Every target exposes update/draw/hit/touch and dies through g.bossDown.
 import { W, H, TAU, g, rnd, clamp } from './state.js';
-import { sprite, draw as blit } from './sprites.js';
+import { sprite, draw as blit, put } from './art.js';
 import * as FX from './fx.js';
 import { fx as snd } from './audio.js';
 
@@ -28,7 +28,7 @@ export function mothership({ hp = 45, pal = 3, ox = 0, amp = 120, phase = 0, min
   const v2 = () => 205 + level * 4;
   b.touch = (x, y) => Math.abs(x - b.x) < 74 && Math.abs(y - b.y) < 44;
   b.hit = p => { if (!b.touch(p.x, p.y)) return false; b.hp -= 1; b.flash = .06; snd.hit(); FX.spark(p.x, p.y, rnd(-90, 90), rnd(40, 160), .3, '#ffffff', 3); if (b.hp <= 0) g.bossDown(b, sprite('mother', pal), 5); return true; };
-  b.draw = c => { FX.glow(c, b.x, b.y, 130, b.rage ? '#ff3b5c' : '#7030ff', .4 + .15 * Math.sin(b.t * 6)); blit(c, sprite('mother', pal, 0, b.flash > 0), b.x, b.y, 5);
+  b.draw = c => { FX.glow(c, b.x, b.y, 130, b.rage ? '#ff3b5c' : '#7030ff', .4 + .15 * Math.sin(b.t * 6)); blit(c, sprite('mother', pal, b.rage ? 1 : 0, b.flash > 0), b.x, b.y, 5);
     if (b.rage && Math.random() < .4) FX.spark(b.x + rnd(-60, 60), b.y + rnd(-20, 20), rnd(-20, 20), -50, .7, '#ff7a2b', 3); };
   return b;
 }
@@ -53,17 +53,11 @@ export function serpent({ hp = 26, n = 14, level = 10 } = {}) {
     const s = b.segs[i]; s.hp--; b.hp = Math.max(1, b.hp - .35); s.f = .06; snd.clank(); if (s.hp <= 0) { b.segs.splice(i, 1); FX.explode(s.x, s.y, 1.2); g.addScore(200, s.x, s.y); if (b.segs.length % 5 === 0) g.dropPower(s.x, s.y); } return true;
   };
   b.draw = c => {
-    for (let i = b.segs.length - 1; i >= 0; i--) { const s = b.segs[i], r = 15 - i * .35; FX.glow(c, s.x, s.y, r * 2, '#35e58c', .35);
-      c.fillStyle = s.f > 0 ? '#fff' : i % 2 ? '#1e8a5a' : '#35e58c'; disc(c, s.x, s.y, r); c.fillStyle = '#ffe14d'; disc(c, s.x, s.y, 4 + Math.sin(b.t * 8 - i) * 2); }
-    FX.glow(c, b.x, b.y, 56, '#7cff6b', .5); c.fillStyle = b.flash > 0 ? '#fff' : '#7cff6b'; disc(c, b.x, b.y, 24); c.fillStyle = '#0b3d25'; disc(c, b.x, b.y, 17);
-    c.fillStyle = '#ff3b5c'; const a = Math.atan2(g.player.y - b.y, g.player.x - b.x); for (const d of [-.6, .6]) disc(c, b.x + Math.cos(a + d) * 13, b.y + Math.sin(a + d) * 13, 6);
+    for (let i = b.segs.length - 1; i >= 0; i--) { const s = b.segs[i], r = 16 - i * .35, q = i ? b.segs[i - 1] : b; FX.glow(c, s.x, s.y, r * 2, '#35e58c', .3); put(c, i % 2 ? 'serpsegB_0_0' : 'serpsegA_0_0', s.x, s.y, r * 2.75, Math.atan2(q.y - s.y, q.x - s.x) + b.t, s.f > 0); }
+    FX.glow(c, b.x, b.y, 60, '#7cff6b', .45); put(c, 'serphead_0_0', b.x, b.y, 98, clamp(Math.atan2(g.player.y - b.y, g.player.x - b.x) - Math.PI / 2, -.6, .6), b.flash > 0);
   };
   return b;
 }
-function disc(c, x, y, r) { // chunky pixel circle
-  r = Math.max(1, r); for (let j = -r; j < r; j += 2) { const w = Math.sqrt(Math.max(0, r * r - (j + 1) ** 2)); c.fillRect(Math.round((x - w) / 2) * 2, Math.round((y + j) / 2) * 2, Math.round(w) * 2, 2); }
-}
-
 export function core({ hp = 60, level = 20 } = {}) {
   const b = { boss: true, required: true, name: 'THE CORE', x: W / 2, y: -70, hp, max: hp, t: 0, flash: 0, at: 2.5, spin: 0, worth: 20000, phase: 1, tur: [] };
   for (let i = 0; i < 6; i++) b.tur.push({ hp: 6, a: i / 6 * TAU, f: 0, x: 0, y: -99 });
@@ -92,11 +86,10 @@ export function core({ hp = 60, level = 20 } = {}) {
   };
   b.draw = c => {
     const col = ['', '#59e3ff', '#ffb02e', '#ff3b5c'][b.phase]; FX.glow(c, b.x, b.y, 130 + Math.sin(b.t * 5) * 12, col, .6);
-    c.save(); c.translate(b.x, b.y); c.lineWidth = 5; c.strokeStyle = b.flash > 0 ? '#fff' : col;
-    for (let r = 0; r < 3; r++) { c.save(); c.rotate(b.spin * (r % 2 ? -1.4 : 1) * (1 + r * .3)); for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(0, 0, 44 - r * 10, i * TAU / 4, i * TAU / 4 + 1.1); c.stroke(); } c.restore(); }
-    c.fillStyle = b.flash > 0 ? '#fff' : col; disc(c, 0, 0, 13 + Math.sin(b.t * 9) * 3); c.fillStyle = '#fff'; disc(c, 0, 0, 6); c.restore();
-    if (b.phase === 1) { c.strokeStyle = '#59e3ff55'; c.lineWidth = 2; c.beginPath(); c.arc(b.x, b.y, 54, 0, TAU); c.stroke(); }
-    for (const u of b.tur) { FX.glow(c, u.x, u.y, 28, '#ff5fd2', .5); c.fillStyle = u.f > 0 ? '#fff' : '#c77dff'; disc(c, u.x, u.y, 14); c.fillStyle = '#160a2c'; disc(c, u.x, u.y, 8); c.fillStyle = '#ff5fd2'; disc(c, u.x, u.y, 4); }
+    put(c, 'coreorb' + b.phase + '_0_0', b.x, b.y, 58 + Math.sin(b.t * 9) * 3, b.t * .4, b.flash > 0);
+    for (let r = 2; r >= 0; r--) put(c, `corering${r}_0_0`, b.x, b.y, 106, b.spin * (r % 2 ? -1.4 : 1) * (1 + r * .3), b.flash > 0);
+    if (b.phase === 1) { c.globalAlpha = .7; put(c, 'bubble_blue', b.x, b.y, 128, b.t * .3); c.globalAlpha = 1; }
+    for (const u of b.tur) { FX.glow(c, u.x, u.y, 28, '#ff5fd2', .45); put(c, 'coreturret_0_0', u.x, u.y, 46, u.a + b.spin, u.f > 0); }
   };
   return b;
 }

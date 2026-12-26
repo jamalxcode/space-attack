@@ -1,2 +1,4 @@
 .claude/
 .DS_Store
+art/out/
+__pycache__/
