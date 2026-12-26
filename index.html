@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Space Attack</title>
+<meta name="description" content="A musical retro arcade shooter. 20 stages, 20 surprises, then endless chaos.">
+<meta name="theme-color" content="#04030d">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'><path fill='%2304030d' d='M0 0h8v8H0z'/><path fill='%23fff' d='M3 1h2v2h1v2h1v2H5V6H3v1H1V5h1V3h1z'/><path fill='%23ff3b5c' d='M3 6h2v1H3z'/></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="cabinet">
+  <canvas id="screen" role="img" aria-label="Space Attack game screen"></canvas>
+  <div id="crt" aria-hidden="true"></div>
+  <div id="buttons">
+    <button id="btnMute" type="button" aria-label="Mute or unmute sound">&#9835;</button>
+    <button id="btnPause" type="button" aria-label="Pause or resume">II</button>
+  </div>
+</main>
+<noscript>Space Attack needs JavaScript.</noscript>
+<script type="module" src="js/game.js"></script>
+</body>
+</html>
