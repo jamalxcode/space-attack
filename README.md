@@ -2,7 +2,7 @@
 
 A musical, fixed-screen arcade shooter that runs in the browser.
 
-**Play: https://jamalxcode.github.io/space-attack/**
+**Play: https://space.sala.company/**
 
 20 hand-made stages, each with its own surprise, then endless chaos remixes.
 
